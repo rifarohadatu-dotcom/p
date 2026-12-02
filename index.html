@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I Love You Animation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #070303;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+    }
+    canvas {
+      display: block;
+    }
+    #centerText {
+      position: absolute;
+      color: #ffffff;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(1.8rem, 7vw, 3.6rem);
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 10px rgba(255, 50, 0, 1), 0 0 25px rgba(255, 0, 0, 0.9), 0 0 40px rgba(0, 0, 0, 1);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 1.5s ease, transform 1.5s ease;
+      pointer-events: none;
+      z-index: 10;
+      text-align: center;
+    }
+    #centerText.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="centerText">I Love you</div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const centerText = document.getElementById('centerText');
+
+    let width, height, isMobile;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      isMobile = width < 600;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function heartFormula(t, scale) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x: x * scale, y: y * scale };
+    }
+
+    const phrases = [
+      "I [love you] U",
+      "I love you",
+      "I [LOVE YOU] U",
+      "love you",
+      "I [love] U"
+    ];
+    const colors = ["#ff2a00", "#ff5500", "#ff7744", "#d61a00", "#ff9977"];
+
+    // Partikel latar belakang acak redup
+    const bgParticles = Array.from({ length: isMobile ? 45 : 75 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      text: Math.random() > 0.4 ? "love you" : "love",
+      alpha: Math.random() * 0.22 + 0.06,
+      size: isMobile ? 9 : 11
+    }));
+
+    // Jumlah partikel disesuaikan agar tidak bertumpuk di layar HP
+    const total = isMobile ? 210 : 340;
+    const heartParticles = [];
+
+    for (let i = 0; i < total; i++) {
+      const isEdge = i < total * 0.42;
+      const r = isEdge ? (0.9 + Math.random() * 0.1) : (0.18 + Math.sqrt(Math.random()) * 0.72);
+      const t = (i / total) * Math.PI * 2 + (Math.random() * 0.12);
+
+      heartParticles.push({
+        t: t,
+        r: r,
+        text: phrases[Math.floor(Math.random() * phrases.length)],
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: isMobile ? (Math.floor(Math.random() * 3) + 8) : (Math.floor(Math.random() * 4) + 10),
+        delay: isEdge ? (i / (total * 0.42)) * 120 : 100 + Math.random() * 120,
+        speed: (Math.random() * 0.0025) + 0.001
+      });
+    }
+
+    let frame = 0;
+    function animate() {
+      ctx.fillStyle = 'rgba(7, 3, 3, 0.4)';
+      ctx.fillRect(0, 0, width, height);
+
+      frame++;
+      const pulse = 1 + Math.sin(frame * 0.04) * 0.025;
+      // Skala dibuat pas agar tidak terpotong di kiri-kanan layar HP
+      const baseDivisor = isMobile ? 36 : 42;
+      const scale = (Math.min(width, height) / baseDivisor) * pulse;
+      
+      const cx = width / 2;
+      const cy = height / 2 - (isMobile ? 10 : 0);
+
+      // Gambar teks latar belakang redup
+      bgParticles.forEach(p => {
+        ctx.font = `${p.size}px monospace`;
+        ctx.fillStyle = `rgba(255, 65, 25, ${p.alpha})`;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+      });
+
+      // Gambar partikel bentuk hati
+      heartParticles.forEach(p => {
+        if (frame < p.delay) return;
+
+        p.t += p.speed;
+        const pos = heartFormula(p.t, scale * p.r);
+        
+        ctx.font = `bold ${p.size}px monospace`;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.88;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, cx + pos.x, cy + pos.y);
+      });
+
+      ctx.globalAlpha = 1;
+
+      if (frame === 210) {
+        centerText.classList.add('show');
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
